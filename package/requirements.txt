@@ -3,7 +3,7 @@ pandas==2.2.2
 matplotlib==3.9.1
 seaborn==0.13.2
 librosa==0.10.2.post1
-torch==2.3.1
+torch==2.13.0
 easydict
 scikit-learn==1.5.1
 xgboost==2.1.0

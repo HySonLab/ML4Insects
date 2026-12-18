@@ -450,7 +450,8 @@ class EarlyStopper:
         self.min_validation_loss = float('inf')
 
     def early_stop(self, validation_loss):
-        if np.abs(validation_loss - self.min_validation_loss) > self.min_delta:
+        # Only a decrease larger than min_delta counts as an improvement
+        if validation_loss < self.min_validation_loss - self.min_delta:
             self.min_validation_loss = validation_loss
             self.counter = 0
         else:

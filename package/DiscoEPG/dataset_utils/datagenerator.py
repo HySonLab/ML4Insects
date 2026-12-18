@@ -3,6 +3,7 @@ import pandas as pd
 import librosa
 import cv2 
 import pywt 
+from pyts.image import GramianAngularField as GAF
 from ..utils.PyTorchWavelets.wavelets_pytorch.transform import WaveletTransformTorch
 from .datahelper import create_map, ana_labels, encoded_labels
 from ..utils.augmentation import quantile_filter
@@ -124,7 +125,7 @@ def extract_features(windows, method, window_size):
         features = librosa.amplitude_to_db(np.abs(librosa.stft(windows, n_fft=128, center = False, hop_length=14))/np.sqrt(window_size),ref=np.max)
     elif method == 'gaf':
         gaf = GAF(image_size=64, method = 'summation', overlapping=True)
-        features = gaf.transform(windows)
+        features = gaf.transform(windows.reshape(1, -1))[0]
     elif method == 'wavelet':
         a3, d3, d2, d1 = pywt.wavedec(windows,'sym4',level = 3)
         n = windows.shape[0]

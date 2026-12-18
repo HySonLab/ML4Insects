@@ -131,9 +131,7 @@ class EPGSegment:
                                                 scale       = self.scale,
                                                 verbose     = True)
         data, labels = self.dataset.windows, self.dataset.labels
-        if 'cnn' in self.model.__type__ :
-            if self.config.method != 'wavelet':
-                unsqueeze = True
+        unsqueeze = 'cnn' in self.model.__type__ and self.config.method != 'wavelet'
         self.train_loader, self.val_loader, self.test_loader = dataloader.get_loaders(data, labels, 
                                                                                         r = [0.7, 0.2, 0.1], 
                                                                                         batch_size=self.batch_size, 

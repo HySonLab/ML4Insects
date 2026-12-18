@@ -377,7 +377,7 @@ class EPGSegment:
             # print(f'Using default checkpoint folder located at {save_dir}.')
         # Existing checkpoints serialize the full nn.Module via torch.save(self.model, ...),
         # so weights_only=False is required under PyTorch >= 2.6. Only load trusted checkpoints.
-        self.model = torch.load(f'{save_dir}/{name}', weights_only=weights_only)
+        self.model = torch.load(f'{save_dir}/{name}', map_location=self.device, weights_only=weights_only)
         self.model_is_trained = True
         print(f"Checkpoint loaded from {save_dir}/{name}.")
   

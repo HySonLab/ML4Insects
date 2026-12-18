@@ -9,6 +9,8 @@ import matplotlib.pyplot as plt
 import time
 import datetime 
 import os 
+import pickle
+import types
 from tqdm import tqdm 
 
 from .Dataset import EPGDataset
@@ -48,6 +50,23 @@ def get_model(config):
         elif config.method == 'scalogram':
             input_size = 64
         return CNN2D(input_size = input_size)
+
+# Name this package was imported under: 'DiscoEPG' or 'package.DiscoEPG'
+_PACKAGE = __name__.rsplit('.models.', 1)[0]
+
+class _CheckpointUnpickler(pickle.Unpickler):
+    '''
+        Checkpoints store the import path of the model class, which is either 'DiscoEPG...' or 
+        'package.DiscoEPG...' depending on how they were created. Resolve both to this package.
+    '''
+    def find_class(self, module, name):
+        for prefix in ['package.DiscoEPG', 'DiscoEPG']:
+            if module == prefix or module.startswith(f'{prefix}.'):
+                module = _PACKAGE + module[len(prefix):]
+                break
+        return super().find_class(module, name)
+
+_checkpoint_pickle = types.SimpleNamespace(__name__ = 'pickle', Unpickler = _CheckpointUnpickler, load = pickle.load)
 
 class EPGSegment:
     def __init__(self, config, inference = False):
@@ -377,7 +396,8 @@ class EPGSegment:
             # print(f'Using default checkpoint folder located at {save_dir}.')
         # Existing checkpoints serialize the full nn.Module via torch.save(self.model, ...),
         # so weights_only=False is required under PyTorch >= 2.6. Only load trusted checkpoints.
-        self.model = torch.load(f'{save_dir}/{name}', map_location=self.device, weights_only=weights_only)
+        self.model = torch.load(f'{save_dir}/{name}', map_location=self.device, weights_only=weights_only,
+                                pickle_module=None if weights_only else _checkpoint_pickle)
         self.model_is_trained = True
         print(f"Checkpoint loaded from {save_dir}/{name}.")
   

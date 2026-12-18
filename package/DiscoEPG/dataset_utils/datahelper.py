@@ -39,7 +39,7 @@ def read_signal(filename: str, data_path = '../data', dataset_name = None) -> tu
     d = []
     # dataset_name = filename.split('_')[0]
     dir = os.listdir(f'{data_path}/{dataset_name}')
-    rec_components = glob.glob(f'{data_path}/{dataset_name}/{filename}.*')
+    rec_components = sorted(glob.glob(f'{data_path}/{dataset_name}/{filename}.*'))
     if len(rec_components) == 0:
         raise RuntimeError(f'No recording named {filename} found at {data_path}/{dataset_name}.')
     # Read the signal (.A0x) files

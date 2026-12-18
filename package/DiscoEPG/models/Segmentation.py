@@ -9,6 +9,8 @@ import matplotlib.pyplot as plt
 import time
 import datetime 
 import os 
+import pickle
+import types
 from tqdm import tqdm 
 
 from .Dataset import EPGDataset
@@ -48,6 +50,23 @@ def get_model(config):
         elif config.method == 'scalogram':
             input_size = 64
         return CNN2D(input_size = input_size)
+
+# Name this package was imported under: 'DiscoEPG' or 'package.DiscoEPG'
+_PACKAGE = __name__.rsplit('.models.', 1)[0]
+
+class _CheckpointUnpickler(pickle.Unpickler):
+    '''
+        Checkpoints store the import path of the model class, which is either 'DiscoEPG...' or 
+        'package.DiscoEPG...' depending on how they were created. Resolve both to this package.
+    '''
+    def find_class(self, module, name):
+        for prefix in ['package.DiscoEPG', 'DiscoEPG']:
+            if module == prefix or module.startswith(f'{prefix}.'):
+                module = _PACKAGE + module[len(prefix):]
+                break
+        return super().find_class(module, name)
+
+_checkpoint_pickle = types.SimpleNamespace(__name__ = 'pickle', Unpickler = _CheckpointUnpickler, load = pickle.load)
 
 class EPGSegment:
     def __init__(self, config, inference = False):
@@ -112,9 +131,7 @@ class EPGSegment:
                                                 scale       = self.scale,
                                                 verbose     = True)
         data, labels = self.dataset.windows, self.dataset.labels
-        if 'cnn' in self.model.__type__ :
-            if self.config.method != 'wavelet':
-                unsqueeze = True
+        unsqueeze = 'cnn' in self.model.__type__ and self.config.method != 'wavelet'
         self.train_loader, self.val_loader, self.test_loader = dataloader.get_loaders(data, labels, 
                                                                                         r = [0.7, 0.2, 0.1], 
                                                                                         batch_size=self.batch_size, 
@@ -371,11 +388,14 @@ class EPGSegment:
                        'training_time' :0, 'data_processing_time':0, 'per_epoch_training_time': []}
         self.model = get_model(self.config).to(self.device)       
 
-    def load_checkpoint(self, name: str = '', save_dir: str = ''):
+    def load_checkpoint(self, name: str = '', save_dir: str = '', weights_only: bool = False):
         if save_dir == '':
             save_dir = f'{self.root_dir}/checkpoints'
             # print(f'Using default checkpoint folder located at {save_dir}.')
-        self.model = torch.load(f'{save_dir}/{name}')
+        # Existing checkpoints serialize the full nn.Module via torch.save(self.model, ...),
+        # so weights_only=False is required under PyTorch >= 2.6. Only load trusted checkpoints.
+        self.model = torch.load(f'{save_dir}/{name}', map_location=self.device, weights_only=weights_only,
+                                pickle_module=None if weights_only else _checkpoint_pickle)
         self.model_is_trained = True
         print(f"Checkpoint loaded from {save_dir}/{name}.")
   

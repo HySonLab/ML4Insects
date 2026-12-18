@@ -226,7 +226,6 @@ class EPGSegment:
         early_stopper = EarlyStopper(patience=patience, min_delta = min_delta) if early_stop == True else None
         print('Training...') if verbose == True else None
         self.train_result_['early_stopping_epoch'] = self.n_epochs
-        _is_early_stopped = False
 
         # Training loop
         t0 = time.perf_counter()
@@ -241,13 +240,13 @@ class EPGSegment:
 
             if early_stop == True:
                 if early_stopper.early_stop(self.train_result_['validation_loss'][-1]):   
-                    if _is_early_stopped == False:   
-                        print(f'Early stopping occured at epoch {epoch+1+patience} after {patience} epochs of changes less than {min_delta} in validation accuracy. Validation loss: {self.train_result_["validation_loss"][-1]:.4f}')       
-                        # Test and save the checkpoint at early stopped epochs
-                        self.evaluate(task = 'test')
-                        self.save_checkpoint(f'early_stopped_{epoch}')
-                        self.train_result_['early_stopping_epoch'] = epoch   
-                        _is_early_stopped = True 
+                    print(f'Early stopping occured at epoch {epoch+1} after {patience} epochs of changes less than {min_delta} in validation loss. Validation loss: {self.train_result_["validation_loss"][-1]:.4f}')       
+                    # Test and save the checkpoint at the early stopped epoch
+                    self.evaluate(task = 'test')
+                    self.model_is_trained = True
+                    self.save_checkpoint(f'early_stopped_{epoch}')
+                    self.train_result_['early_stopping_epoch'] = epoch   
+                    break
 
         self.train_result_['training_time'] = time.perf_counter() - t0       
         self.model_is_trained = True
@@ -451,7 +450,8 @@ class EarlyStopper:
         self.min_validation_loss = float('inf')
 
     def early_stop(self, validation_loss):
-        if np.abs(validation_loss - self.min_validation_loss) > self.min_delta:
+        # Only a decrease larger than min_delta counts as an improvement
+        if validation_loss < self.min_validation_loss - self.min_delta:
             self.min_validation_loss = validation_loss
             self.counter = 0
         else:

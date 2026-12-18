@@ -1,6 +1,6 @@
 numpy==1.26.4
 pandas==2.2.2
-matplotlib==3.9.1
+matplotlib==3.9.2
 seaborn==0.13.2
 librosa==0.10.2.post1
 torch==2.13.0

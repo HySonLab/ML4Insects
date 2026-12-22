@@ -1,0 +1,3 @@
+include requirements.txt
+include package/Introduction.md
+global-exclude __pycache__ *.py[co]
